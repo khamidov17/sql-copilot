@@ -57,6 +57,8 @@ def build_state_graph(
                     "cost_usd": round(usage.cost_usd, 6),
                     "detail": detail,
                 }
+                if usage.latency_ms:
+                    ev["llm_ms"] = round(usage.latency_ms)
                 base_usage = _zero() if reset else dict(state.get("usage") or _zero())
                 upd["usage"] = {
                     "input_tokens": base_usage["input_tokens"] + usage.input_tokens,

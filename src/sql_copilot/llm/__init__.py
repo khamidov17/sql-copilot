@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
@@ -41,12 +42,14 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
+    latency_ms: float = 0.0  # wall time of the original LLM call(s); kept in the cache
 
     def __add__(self, o: Usage) -> Usage:
         return Usage(
             self.input_tokens + o.input_tokens,
             self.output_tokens + o.output_tokens,
             self.cost_usd + o.cost_usd,
+            self.latency_ms + o.latency_ms,
         )
 
 
@@ -105,6 +108,7 @@ def structured(
     prompt, parse, and retry once on a parse failure.
     """
     s = settings or get_settings()
+    t0 = time.perf_counter()
     schema_json = schema.model_json_schema()
     provider, name = _model_id(model)
     key = None
@@ -154,6 +158,7 @@ def structured(
             raise ValueError(f"could not parse structured output: {err}")
         result = result_or_none
 
+    usage.latency_ms = (time.perf_counter() - t0) * 1000
     if key is not None:
         cache.put(key, {"data": result.model_dump(mode="json"), "usage": usage.__dict__})
     return result, usage
