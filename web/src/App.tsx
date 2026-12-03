@@ -19,7 +19,7 @@ function reduce(t: Turn, ev: StreamEvent): Turn {
     case "node":
       return { ...t, nodes: [...t.nodes, ev.data] };
     case "sql":
-      return { ...t, sql: ev.data.sql, explanation: ev.data.explanation };
+      return { ...t, sql: ev.data.sql, explanation: ev.data.explanation || t.explanation };
     case "approval_required":
       return { ...t, status: "awaiting_approval", approval: ev.data, sql: ev.data.sql || t.sql };
     case "result":

@@ -14,8 +14,10 @@ export default function ResultTable({ result }: { result: ResultSet }) {
         <table>
           <thead>
             <tr>
-              {result.columns.map((c) => (
-                <th key={c}>{c}</th>
+              {result.columns.map((c, i) => (
+                <th key={c} className={typeof result.rows[0]?.[i] === "number" ? "num" : ""}>
+                  {c}
+                </th>
               ))}
             </tr>
           </thead>

@@ -3,6 +3,13 @@ import { useState } from "react";
 const KW =
   /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|LIMIT|JOIN|LEFT|RIGHT|INNER|OUTER|ON|AS|AND|OR|NOT|IN|IS|NULL|WITH|HAVING|DISTINCT|CASE|WHEN|THEN|ELSE|END|DESC|ASC|BETWEEN|LIKE|ILIKE|UNION|ALL|COUNT|SUM|AVG|MIN|MAX|OVER|PARTITION BY|INTERVAL|FILTER)\b/gi;
 
+const BREAKS = /\s+(FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|LEFT JOIN|RIGHT JOIN|INNER JOIN|JOIN|UNION)\b/gi;
+
+// Generated SQL arrives on one line; break it before the main clauses for readability.
+function pretty(sql: string) {
+  return sql.includes("\n") ? sql : sql.replace(BREAKS, "\n$1");
+}
+
 function highlight(sql: string) {
   const parts: (string | JSX.Element)[] = [];
   const re = new RegExp(`(--[^\\n]*)|('(?:[^']|'')*')|(\\b\\d+(?:\\.\\d+)?\\b)|${KW.source}`, "gi");
@@ -48,7 +55,7 @@ export default function SqlBlock({ sql, explanation, defaultOpen = false }: { sq
       </div>
       {open && (
         <pre className="sql">
-          <code>{highlight(sql)}</code>
+          <code>{highlight(pretty(sql))}</code>
         </pre>
       )}
     </div>

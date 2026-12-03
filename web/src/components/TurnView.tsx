@@ -33,7 +33,7 @@ export default function TurnView({ turn, onDecide }: { turn: Turn; onDecide: (d:
         {approval && (
           <div className={"approval" + (status === "awaiting_approval" ? " pending" : "")} role="alert">
             <div className="approval-title">
-              <span className="warn">!</span>
+              <span className={"warn" + (status === "awaiting_approval" ? "" : " decided")}>{status === "awaiting_approval" ? "!" : turn.approvalDecision === "reject" ? "×" : "✓"}</span>
               {status === "awaiting_approval" ? "This query looks expensive. Approve to run it?" : turn.approvalDecision === "reject" ? "Query rejected" : "Query approved"}
             </div>
             <div className="approval-stats">
