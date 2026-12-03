@@ -33,11 +33,11 @@
     "details": []
   },
   "latency_ms": {
-    "p50": 29909,
-    "p95": 33665
+    "p50": 29908,
+    "p95": 33662
   },
-  "tokens_per_question": 9474,
-  "cost_usd_per_question": 0.00149,
+  "tokens_per_question": 9490,
+  "cost_usd_per_question": 0.0015,
   "cost_usd_total": 0.037,
   "approvals_requested": 1,
   "crashes": 0,
