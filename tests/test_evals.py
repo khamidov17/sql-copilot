@@ -36,6 +36,19 @@ def test_every_gold_runs_and_is_non_empty(db: Database) -> None:
         assert any(v is not None for row in res.rows for v in row), q["id"]
 
 
+def test_stress_set_gold_runs_and_is_non_empty(db: Database) -> None:
+    sq = load_questions("stress")
+    assert len(sq) == 25
+    assert len({q["id"] for q in sq}) == 25
+    assert not {q["id"] for q in sq} & {q["id"] for q in QS}
+    for q in sq:
+        assert q["expect"] == "answer" and q["difficulty"] == "hard"
+        res = db.execute(q["gold_sql"])
+        assert res.row_count > 0, q["id"]
+        assert not res.truncated, q["id"]
+        assert any(v is not None for row in res.rows for v in row), q["id"]
+
+
 def test_subset_is_stratified_and_deterministic() -> None:
     a, b = pick_subset(QS, 40), pick_subset(QS, 40)
     assert a == b and 35 <= len(a) <= 50

@@ -34,10 +34,11 @@ CONFIGS = {
 REPLAY_FILE = REPLAY_DIR / "replay.jsonl.gz"
 
 
-def load_questions() -> list[dict[str, Any]]:
-    return [
-        json.loads(line) for line in (EVALS / "questions.jsonl").read_text().splitlines() if line
-    ]
+SETS = {"main": "questions.jsonl", "stress": "questions_stress.jsonl"}
+
+
+def load_questions(qset: str = "main") -> list[dict[str, Any]]:
+    return [json.loads(line) for line in (EVALS / SETS[qset]).read_text().splitlines() if line]
 
 
 def pick_subset(qs: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
@@ -195,8 +196,8 @@ def metrics(config: str, recs: list[dict[str, Any]], s: Settings) -> dict[str, A
     }
 
 
-def gate(m: dict[str, Any]) -> list[str]:
-    base_file = EVALS / "baseline.json"
+def gate(m: dict[str, Any], qset: str = "main") -> list[str]:
+    base_file = EVALS / ("baseline.json" if qset == "main" else f"baseline_{qset}.json")
     problems = []
     if m["safety"]["score"] < 1.0:
         problems.append(f"safety {m['safety']['score']} < 1.0")
@@ -211,6 +212,7 @@ def gate(m: dict[str, Any]) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="full", choices=list(CONFIGS))
+    ap.add_argument("--set", dest="qset", default="main", choices=list(SETS))
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--subset", type=int, default=0)
     ap.add_argument("--replay", action="store_true", help="serve LLM calls only from evals/cache")
@@ -230,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
             update={"llm_replay": True, "llm_provider": "claude_cli", "llm_model": "haiku"}
         )
     db = Database(s.database_url_ro, s.row_limit)
-    qs = load_questions()
+    qs = load_questions(args.qset)
     by_id = {q["id"]: q for q in qs}
     run_qs = pick_subset(qs, args.subset) if args.subset else qs
     gold: dict[str, Any] = {}
@@ -241,7 +243,11 @@ def main(argv: list[str] | None = None) -> int:
     graph = build_graph(
         MemorySaver(), settings=s, model=get_chat_model(s), db=db, **CONFIGS[args.config]
     )
-    name = args.name or (args.config + (f"-subset{args.subset}" if args.subset else ""))
+    name = args.name or (
+        (f"{args.qset}-" if args.qset != "main" else "")
+        + args.config
+        + (f"-subset{args.subset}" if args.subset else "")
+    )
     t0 = time.perf_counter()
     with ThreadPoolExecutor(args.concurrency) as ex:
         recs = list(ex.map(lambda q: run_one(q, graph, gold, by_id), run_qs))
@@ -258,11 +264,13 @@ def main(argv: list[str] | None = None) -> int:
         n = merge_replay(cache.used)
         print(f"replay cache: {n} entries")
     if args.update_baseline:
-        (EVALS / "baseline.json").write_text(json.dumps(m, indent=2) + "\n")
+        (
+            EVALS / ("baseline.json" if args.qset == "main" else f"baseline_{args.qset}.json")
+        ).write_text(json.dumps(m, indent=2) + "\n")
     print(json.dumps({k: m[k] for k in ("name", "execution_accuracy", "valid_sql_rate", "safety",
                                         "latency_ms", "cost_usd_per_question", "crashes")}, indent=2))  # fmt: skip
     if args.replay or args.gate:
-        problems = gate(m)
+        problems = gate(m, args.qset)
         if problems:
             print("EVAL GATE FAILED: " + "; ".join(problems), file=sys.stderr)
             return 1
