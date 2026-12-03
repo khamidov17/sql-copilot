@@ -37,7 +37,7 @@ Latency is end-to-end per question (sum of node times; LLM time is the original 
 
 | config | accuracy | valid SQL | first-try failures | fixed by repair | p50 ms | USD/q |
 |---|---|---|---|---|---|---|
-| full | 92.0% | 100.0% | 0 | 0 | 29964 | 0.00148 |
-| no_repair | 92.0% | 100.0% | 0 | 0 | 29943 | 0.00148 |
+| full | 92.0% | 100.0% | 0 | 0 | 29941 | 0.00149 |
+| no_repair | 92.0% | 100.0% | 0 | 0 | 29909 | 0.00149 |
 
 Repair did not fire here either: Haiku produced executable SQL on the first try for all 25 questions, so the loop fixed 0 and the two configs match. The no_repair run reused the full run's cached first-try responses (identical prompts), so it is the same sample, not an independent one. The 2 wrong answers (s013 refund rate, s019 rolling average) executed fine and differ from the gold in interpretation (refund month attribution; months with zero new subscriptions), which a repair loop cannot catch because it only reacts to errors. The loop remains covered by unit tests with scripted failures.

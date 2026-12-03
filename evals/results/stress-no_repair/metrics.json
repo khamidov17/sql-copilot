@@ -33,14 +33,14 @@
     "details": []
   },
   "latency_ms": {
-    "p50": 29943,
-    "p95": 33776
+    "p50": 29909,
+    "p95": 33665
   },
-  "tokens_per_question": 9450,
-  "cost_usd_per_question": 0.00148,
+  "tokens_per_question": 9474,
+  "cost_usd_per_question": 0.00149,
   "cost_usd_total": 0.037,
   "approvals_requested": 1,
   "crashes": 0,
   "name": "stress-no_repair",
-  "wall_seconds": 1.0
+  "wall_seconds": 0.3
 }
