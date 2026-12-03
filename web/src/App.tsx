@@ -56,7 +56,14 @@ export default function App() {
       api
         .history(id)
         .then((h) =>
-          setTurns(h.turns.map((t) => ({ ...t, nodes: t.nodes ?? [], id: uid(), status: t.error ? "error" : "done" }))),
+          setTurns(
+            h.turns.map((t) => ({
+              ...t,
+              nodes: t.nodes ?? [],
+              id: uid(),
+              status: t.pending_approval ? "awaiting_approval" : t.error ? "error" : "done",
+            })),
+          ),
         )
         .catch(() => {
           threadRef.current = null;

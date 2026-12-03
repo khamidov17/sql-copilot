@@ -69,7 +69,7 @@ export const api = {
     MOCK ? mockSend(question) : post(`/api/threads/${id}/messages`, { question }),
   approve: (id: string, decision: "approve" | "reject"): AsyncGenerator<StreamEvent> =>
     MOCK ? mockApprove(decision) : post(`/api/threads/${id}/approve`, { decision }),
-  history: (id: string): Promise<{ turns: Omit<Turn, "id" | "status">[] }> =>
+  history: (id: string): Promise<{ turns: (Omit<Turn, "id" | "status"> & { pending_approval?: boolean })[] }> =>
     http(`/api/threads/${id}`),
   schema: (): Promise<Schema> => (MOCK ? Promise.resolve(MOCK_SCHEMA) : http("/api/schema")),
 };
