@@ -14,6 +14,46 @@ def pc(x: float | None) -> str:
     return "n/a" if x is None else f"{100 * x:.1f}%"
 
 
+def stress_section() -> list[str]:
+    ms = {
+        n: json.loads((RES / f"stress-{n}" / "metrics.json").read_text())
+        for n in ("full", "no_repair")
+        if (RES / f"stress-{n}").exists()
+    }
+    if not ms:
+        return []
+    L = [
+        "## Stress set (repair loop check)",
+        "",
+        "25 hard answerable questions (`evals/questions_stress.jsonl`): window functions, "
+        "month-over-month growth, cumulative sums, cohort retention, percentiles, gaps and "
+        "islands, multi-CTE queries, NULL-sensitive aggregates and columns whose names are "
+        "easy to confuse. One run per config.",
+        "",
+        "| config | accuracy | valid SQL | first-try failures | fixed by repair | p50 ms | USD/q |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for n, m in ms.items():
+        r = m["repair"]
+        L.append(
+            f"| {n} | {pc(m['execution_accuracy']['overall'])} | {pc(m['valid_sql_rate'])} | "
+            f"{r['questions_with_error']} | {r['recovered']} | {m['latency_ms']['p50']} | "
+            f"{m['cost_usd_per_question']} |"
+        )
+    L += [
+        "",
+        "Repair did not fire here either: Haiku produced executable SQL on the first try for all "
+        "25 questions, so the loop fixed 0 and the two configs match. The no_repair run reused "
+        "the full run's cached first-try responses (identical prompts), so it is the same sample, "
+        "not an independent one. The 2 wrong answers (s013 refund rate, s019 rolling average) "
+        "executed fine and differ from the gold in interpretation (refund month attribution; "
+        "months with zero new subscriptions), which a repair loop cannot catch because it only "
+        "reacts to errors. The loop remains covered by unit tests with scripted failures.",
+        "",
+    ]
+    return L
+
+
 def main() -> None:
     ms = {
         n: json.loads((RES / n / "metrics.json").read_text()) for n in ORDER if (RES / n).exists()
@@ -71,6 +111,7 @@ def main() -> None:
         "a direct API call). Cost is the CLI-reported USD per question.",
         "",
     ]
+    L += stress_section()
     (ROOT / "evals" / "REPORT.md").write_text("\n".join(L))
     print("wrote evals/REPORT.md")
 

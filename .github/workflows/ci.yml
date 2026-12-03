@@ -90,3 +90,5 @@ jobs:
           fi
           uv run python -m sql_copilot.db.seed
           uv run python -m evals.run --replay --config full --concurrency 8
+      - name: Replay stress eval
+        run: uv run python -m evals.run --replay --set stress --config full --concurrency 8

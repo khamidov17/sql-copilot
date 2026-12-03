@@ -78,6 +78,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy src
 uv run pytest -q                         # DB tests use sql_copilot_test and refuse any DB not ending in _test
 (cd web && npm run build)
 uv run python -m evals.run --replay      # full eval from the committed replay cache, no API key
+uv run python -m evals.run --replay --set stress   # 25-question stress set, same cache
 ```
 
 ## Providers
@@ -129,9 +130,16 @@ Model: Claude Haiku through the `claude` CLI provider, 175 questions (150 answer
 | Tokens per question | about 7,500 |
 | Cost per question | about $0.001 (CLI-reported) |
 
+Stress set: 25 harder answerable questions (window functions, month-over-month growth, cumulative sums, cohort retention, percentiles, gaps and islands, multi-CTE, NULL-sensitive aggregates), one run per config.
+
+| Stress set (25 questions) | accuracy | first-try failures | fixed by repair |
+|---|---|---|---|
+| Full graph | 92.0% (23/25) | 0 | 0 |
+| No repair loop | 92.0% (23/25) | 0 | 0 |
+
 Caveats, stated plainly:
 
-- The repair loop did not matter in this run: the model produced executable SQL on the first try for all 150 answerable questions, so repairs never fired and the no-repair ablation is identical. The loop is covered by unit tests with scripted failures, not by the eval.
+- The repair loop did not matter in either run: the model produced executable SQL on the first try for all 150 answerable questions and for all 25 stress questions, so repairs never fired and the no-repair ablations are identical. The stress no-repair run reused the full run's cached first-try responses, so it is the same sample rather than an independent one. The two wrong stress answers (a refund rate and a rolling average) executed fine but interpreted the question differently from the gold SQL, which a repair loop cannot detect. The loop is covered by unit tests with scripted failures, not by the evals.
 - Schema selection helped by two points (three more correct answers, 145 vs 142 of 150) but costs an extra LLM call: about $0.0010 vs $0.0008 per question and about 6 s more median latency.
 - Latency is dominated by the `claude` CLI start-up and a few hung calls that were retried; a direct API call is much faster.
 - The 5 wrong answers of the full run are partly strictness of the metric (3 of 5): the model returned extra columns or an extra row (for example a Free plan with NULL MRR) where the gold SQL returned fewer. The other two were time-series questions with month-over-month or cumulative logic.

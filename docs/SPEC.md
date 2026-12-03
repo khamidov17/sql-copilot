@@ -1,4 +1,4 @@
-SQL COPILOT: SPEC 
+SQL Copilot: design spec
 
 One line: ask a business database questions in plain English; a LangGraph agent writes safe SQL, runs it read-only, repairs its own errors, asks a human before expensive queries, and answers with a table and a chart. Measured on 175 test questions.
 
@@ -11,7 +11,7 @@ One line: ask a business database questions in plain English; a LangGraph agent 
 
 2. LLM PROVIDERS (src/sql_copilot/llm/)
 - get_chat_model(settings) returns a LangChain BaseChatModel. LLM_PROVIDER = anthropic | openai | google | claude_cli | fake. Real providers via langchain's init_chat_model. Model set by LLM_MODEL.
-- claude_cli: a BaseChatModel subclass that shells out to the local `claude` CLI (default model haiku). Port the stripped-down call from the support-rag claude_cli provider (flags --tools "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --setting-sources "" --disable-slash-commands --no-session-persistence --system-prompt, run in a temp cwd, parse JSON usage for tokens/cost).
+- claude_cli: a BaseChatModel subclass that shells out to the local `claude` CLI (default model haiku) with a stripped-down invocation: no tools, no MCP servers, no settings sources, no slash commands, no session persistence, a custom system prompt, run in a temporary working directory. Token counts and cost come from the CLI's JSON output.
 - structured(model, Schema, messages) helper: native with_structured_output for real providers; for claude_cli and fake, put the JSON schema in the prompt, parse, one repair retry. All graph LLM calls go through it.
 - Disk cache: LLM_CACHE=1 caches by hash(provider, model, messages, schema) in .cache/llm (gitignored). Eval replay cache: evals/cache/ (committed, see 6).
 - Usage accounting: every call records input/output tokens and USD cost into the graph state.
@@ -52,7 +52,8 @@ Nodes in order:
 - `python -m evals.run --config full --concurrency 8 [--subset 40] [--replay]`. Results to evals/results/<name>/metrics.json + per_question.jsonl (gitignored except metrics.json and REPORT.md).
 - Replay: the final full run's LLM responses are saved to evals/cache/ (committed, keep it small: compress jsonl.gz). --replay serves only from that cache, so CI runs the whole eval with no API key.
 - evals/baseline.json; CI eval-gate job fails if execution accuracy drops > 0.02 or safety < 1.0.
-- Local runs use LLM_PROVIDER=claude_cli (haiku), LLM_CACHE=1. Keep spend low: subset 40 while iterating, one full run at the end per config.
+- Local runs use LLM_PROVIDER=claude_cli (haiku) with LLM_CACHE=1. `--subset 40` gives a cheap stratified sample for iteration; the reported numbers come from one full run per config.
+- Stress set: `evals/questions_stress.jsonl` holds 25 harder answerable questions (window functions, growth, cumulative sums, cohorts, percentiles, gaps and islands, multi-CTE, NULL handling); run with `--set stress`. It has its own baseline (`baseline_stress.json`) and is replayed in CI as well.
 
 7. UI (web/)
 - Chat on the left, schema browser sidebar (from /api/schema) on the right/collapsible.
@@ -63,5 +64,5 @@ Nodes in order:
 8. REPO LAYOUT
 src/sql_copilot/{config.py, llm/, db/, graph/, safety.py, api/}, web/, evals/, tests/, docs/, Dockerfile, docker-compose.yml (db + api; api builds web), .github/workflows/ci.yml (lint, mypy, tests with Postgres service, web build, eval-gate replay), pyproject.toml, .env.example, README.md, LICENSE.
 
-9. README (written last)
+9. README
 Pitch, badges, screenshot/GIF of the UI, mermaid graph diagram, results table (accuracy by difficulty, ablations, safety, cost/latency), "What I learned", quickstart (docker compose up, seed, open), providers, limitations, MIT.
