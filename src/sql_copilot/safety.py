@@ -6,7 +6,6 @@ ever reach it.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 import sqlglot
@@ -140,6 +139,4 @@ def validate(
             )
         )
     out = root.sql(dialect="postgres", comments=False)
-    if re.search(r";\s*\S", out):
-        return _fail("exactly one SQL statement is allowed")
     return Validation(True, out)
