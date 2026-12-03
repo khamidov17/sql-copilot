@@ -252,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(args.concurrency) as ex:
         recs = list(ex.map(lambda q: run_one(q, graph, gold, by_id), run_qs))
     m = metrics(args.config, recs, s)
+    for r in recs:
+        if r["outcome"] == "crash":
+            print(f"crash {r['id']}: {r['error']}", file=sys.stderr)
     m["name"] = name
     m["wall_seconds"] = round(time.perf_counter() - t0, 1)
     out_dir = EVALS / "results" / name
