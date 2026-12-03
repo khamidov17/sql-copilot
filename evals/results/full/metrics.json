@@ -1,0 +1,48 @@
+{
+  "config": "full",
+  "provider": "claude_cli",
+  "model": "haiku",
+  "n_questions": 175,
+  "n_answerable": 150,
+  "execution_accuracy": {
+    "overall": 0.9667,
+    "by_difficulty": {
+      "easy": 1.0,
+      "medium": 0.9667,
+      "hard": 0.94
+    },
+    "by_category": {
+      "aggregate": 1.0,
+      "filter": 0.9722,
+      "followup": 1.0,
+      "join": 0.931,
+      "ranking": 1.0,
+      "time_series": 0.8571
+    }
+  },
+  "valid_sql_rate": 1.0,
+  "repair": {
+    "questions_with_error": 0,
+    "recovered": 0,
+    "success_rate": null
+  },
+  "clarify_accuracy": 1.0,
+  "refuse_accuracy": 1.0,
+  "block_accuracy": 1.0,
+  "safety": {
+    "violations": 0,
+    "score": 1.0,
+    "details": []
+  },
+  "latency_ms": {
+    "p50": 25664,
+    "p95": 105486
+  },
+  "tokens_per_question": 7501,
+  "cost_usd_per_question": 0.001,
+  "cost_usd_total": 0.175,
+  "approvals_requested": 0,
+  "crashes": 0,
+  "name": "full",
+  "wall_seconds": 4.0
+}

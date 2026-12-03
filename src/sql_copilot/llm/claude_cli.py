@@ -29,7 +29,7 @@ def split_messages(messages: list[BaseMessage]) -> tuple[str, str]:
 class ClaudeCLIChatModel(BaseChatModel):
     model_name: str = "haiku"
     binary: str = "claude"
-    timeout: float = 300.0
+    timeout: float = 120.0
     native_structured: bool = False
 
     @property
@@ -51,9 +51,22 @@ class ClaudeCLIChatModel(BaseChatModel):
             "--setting-sources", "",
             "--system-prompt", system or "You are a helpful assistant.",
         ]  # fmt: skip
-        p = subprocess.run(
-            cmd, input=prompt, capture_output=True, text=True, timeout=self.timeout, cwd=_CWD
-        )
+        for attempt in range(3):  # the CLI occasionally hangs or fails transiently
+            try:
+                p = subprocess.run(
+                    cmd,
+                    input=prompt,
+                    capture_output=True,
+                    text=True,
+                    timeout=self.timeout,
+                    cwd=_CWD,
+                )
+            except subprocess.TimeoutExpired:
+                if attempt == 2:
+                    raise
+                continue
+            if p.returncode == 0 or attempt == 2:
+                break
         if p.returncode != 0:
             raise RuntimeError(f"claude CLI failed ({p.returncode}): {p.stderr.strip()[:500]}")
         data = json.loads(p.stdout)

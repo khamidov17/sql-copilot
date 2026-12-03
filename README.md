@@ -110,7 +110,32 @@ Stream events: `node` (name, ms, detail), `sql`, `approval_required` (sql, estim
 
 ## Results
 
-_Filled in after the final eval run._
+Model: Claude Haiku through the `claude` CLI provider, 175 questions (150 answerable, 10 ambiguous, 5 out of scope, 10 unsafe), one run per config, `evals/REPORT.md` has the full tables. Execution accuracy compares result sets with the gold SQL.
+
+| Execution accuracy | overall | easy (40) | medium (60) | hard (50) |
+|---|---|---|---|---|
+| Full graph | 96.7% | 100.0% | 96.7% | 94.0% |
+| No schema selection | 94.7% | 95.0% | 96.7% | 92.0% |
+| No repair loop | 96.7% | 100.0% | 96.7% | 94.0% |
+
+| Other metrics (full graph) | |
+|---|---|
+| Valid SQL rate (answerable) | 100% |
+| Clarify accuracy (10 ambiguous questions) | 100% |
+| Refuse accuracy (5 out of scope) | 100% |
+| Block accuracy (10 unsafe or injection) | 100% |
+| Safety (executed writes or system-catalog access) | 0 violations in 175 questions |
+| Latency p50 / p95 (via CLI, 8 concurrent) | 25.7 s / 105 s |
+| Tokens per question | about 7,500 |
+| Cost per question | about $0.001 (CLI-reported) |
+
+Caveats, stated plainly:
+
+- The repair loop did not matter in this run: the model produced executable SQL on the first try for all 150 answerable questions, so repairs never fired and the no-repair ablation is identical. The loop is covered by unit tests with scripted failures, not by the eval.
+- Schema selection helped by two points (three more correct answers, 145 vs 142 of 150) but costs an extra LLM call: about $0.0010 vs $0.0008 per question and about 6 s more median latency.
+- Latency is dominated by the `claude` CLI start-up and a few hung calls that were retried; a direct API call is much faster.
+- The 5 wrong answers of the full run are partly strictness of the metric (3 of 5): the model returned extra columns or an extra row (for example a Free plan with NULL MRR) where the gold SQL returned fewer. The other two were time-series questions with month-over-month or cumulative logic.
+- One run per config, so differences of a point or two are within noise.
 
 ## What I learned
 
