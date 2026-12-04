@@ -35,8 +35,8 @@
     "details": []
   },
   "latency_ms": {
-    "p50": 25739,
-    "p95": 105571
+    "p50": 25664,
+    "p95": 105486
   },
   "tokens_per_question": 7501,
   "cost_usd_per_question": 0.001,
@@ -44,5 +44,5 @@
   "approvals_requested": 0,
   "crashes": 0,
   "name": "full",
-  "wall_seconds": 8.8
+  "wall_seconds": 4.0
 }
