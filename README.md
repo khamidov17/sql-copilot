@@ -52,14 +52,14 @@ Conversations are checkpointed in Postgres (`thread_id` = conversation id), so a
 
 ```bash
 git clone https://github.com/khamidov17/sql-copilot && cd sql-copilot
-cp .env.example .env        # set LLM_PROVIDER and the matching API key
+cp .env.example .env        # set LLM_PROVIDER and the matching API key (no key? see "Local development" below and use LLM_PROVIDER=claude_cli)
 docker compose up --build   # Postgres 16 + API + built UI; seeds the Relay database on first start
 open http://localhost:8000
 ```
 
 The database is a synthetic helpdesk SaaS ("Relay", about 60k rows, deterministic seed 42): customers, subscriptions, invoices, payments, refunds, tickets, product events and more. Health check: `GET /healthz`.
 
-Local development without Docker for the app:
+Local development without Docker for the app (the only way to use `claude_cli`, which needs no API key: run with `LLM_PROVIDER=claude_cli` and the `claude` CLI logged in):
 
 ```bash
 docker compose up -d db                  # Postgres on localhost:5433
